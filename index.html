@@ -2,9 +2,9 @@
 <html lang="zh-CN">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>小勇士学科大冒险 - 无限关卡学习RPG</title>
-  <link rel="stylesheet" href="style.css?v=3" />
+  <link rel="stylesheet" href="style.css?v=7" />
 </head>
 <body>
   <div id="app">
@@ -35,6 +35,9 @@
           <div class="coin-pill" title="金币可用于强化装备或购买药水">
             💰 <span id="coin-count">0</span>
           </div>
+          <button class="icon-btn" id="btn-progress" title="每日任务、学科报告、萌宠与成就">
+            📊 成长 <span class="badge-dot hidden" id="quest-ready-dot">!</span>
+          </button>
           <button class="icon-btn" id="btn-mistakes" title="错题本">
             📒 错题本 <span class="badge-dot hidden" id="mistake-count">0</span>
           </button>
@@ -55,6 +58,8 @@
             <span class="stage-badge" id="stage-label">第 1 关</span>
             <span class="stage-zone" id="stage-zone">青青草原</span>
             <span class="boss-tag hidden" id="boss-tag">👑 BOSS 关</span>
+            <span class="review-tag hidden" id="review-tag">⚔️ 错题复仇战</span>
+            <button class="btn-exit-review hidden" id="btn-exit-review" title="返回正常闯关">↩ 返回闯关</button>
           </div>
           <div class="stage-right">
             <span class="record-pill">🏆 最高: 第 <b id="best-stage">1</b> 关</span>
@@ -62,13 +67,19 @@
           </div>
         </div>
 
+        <!-- 5关章节小地图进度条 -->
+        <div class="chapter-map" id="chapter-map" aria-label="本章节关卡进度"></div>
+
         <!-- 战斗舞台 -->
         <div class="battle-arena" id="battle-arena">
-          <div class="arena-bg-decor">
+          <div class="arena-bg-decor" id="arena-bg-decor">
             <span class="cloud c1">☁️</span>
             <span class="cloud c2">☁️</span>
             <span class="sparkle s1">✨</span>
           </div>
+
+          <!-- 战斗技能/受击光效层 -->
+          <div class="vfx-layer" id="vfx-layer"></div>
 
           <!-- 浮动伤害文字层 -->
           <div class="float-layer" id="float-layer"></div>
@@ -79,8 +90,11 @@
               <span>小勇士</span>
               <span class="lv-tag" id="hero-lv-tag">Lv.1</span>
             </div>
-            <div class="sprite-wrap hero-sprite" id="hero-sprite">
-              <!-- SVG 由 JS 渲染 -->
+            <div class="hero-stage-unit">
+              <div class="pet-companion hidden" id="pet-companion" title="助战萌宠"></div>
+              <div class="sprite-wrap hero-sprite" id="hero-sprite">
+                <!-- SVG 由 JS 渲染 -->
+              </div>
             </div>
             <div class="hp-bar-wrap">
               <div class="hp-bar hero-hp" id="hero-hp-bar" style="width: 100%"></div>
@@ -130,7 +144,7 @@
               <span class="q-grade-tag" id="q-grade-tag">二年级上</span>
             </div>
             <div class="quiz-tools">
-              <button class="speak-btn hidden" id="btn-speak" title="朗读英语">🔊 听发音</button>
+              <button class="speak-btn" id="btn-speak" title="语音读题/英语发音">🔊 读题</button>
               <button class="hint-btn" id="btn-hint" title="花费10金币排除一个错误选项">💡 提示 (10💰)</button>
             </div>
           </div>
@@ -281,7 +295,8 @@
       <p class="modal-tip">温故而知新！看看之前答错的题目，下次一定全对！</p>
       <div class="mistakes-list" id="mistakes-list"></div>
       <div class="modal-actions">
-        <button class="btn-primary" id="btn-close-mistakes">我知道了</button>
+        <button class="btn-primary hidden" id="btn-start-review">⚔️ 挑战错题怪（全部重做）</button>
+        <button class="btn-secondary" id="btn-close-mistakes">我知道了</button>
       </div>
     </div>
   </div>
@@ -299,8 +314,49 @@
     </div>
   </div>
 
-  <script src="questions.js?v=4"></script>
-  <script src="audio.js?v=4"></script>
-  <script src="game.js?v=4"></script>
+  <!-- 成长中心弹窗（每日任务 / 学科报告 / 萌宠伙伴 / 成就图鉴 / 护眼设置） -->
+  <div class="modal-overlay hidden" id="progress-modal">
+    <div class="modal-card progress-card">
+      <div class="modal-header-row">
+        <h2>🌟 小勇士成长中心</h2>
+        <button class="btn-small" id="btn-close-progress">关闭</button>
+      </div>
+      <div class="progress-tabs" id="progress-tabs">
+        <button class="prog-tab active" data-tab="quests">📋 每日任务</button>
+        <button class="prog-tab" data-tab="stats">📊 学科报告</button>
+        <button class="prog-tab" data-tab="pets">🐾 萌宠伙伴</button>
+        <button class="prog-tab" data-tab="badges">🏅 成就图鉴</button>
+      </div>
+      <div class="progress-body" id="progress-body"></div>
+      <div class="eyecare-bar">
+        <span>👀 护眼提醒：</span>
+        <select id="eyecare-select" title="定时提醒孩子休息眼睛">
+          <option value="0">关闭</option>
+          <option value="15">每 15 分钟提醒</option>
+          <option value="20">每 20 分钟提醒</option>
+        </select>
+        <span class="eyecare-status" id="eyecare-status">已关闭</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- 护眼休息提醒弹窗 -->
+  <div class="modal-overlay hidden" id="eyecare-modal">
+    <div class="modal-card eyecare-card">
+      <div class="defeat-icon">👀🌿</div>
+      <h2>小勇士，让眼睛休息一下吧！</h2>
+      <p id="eyecare-msg">已经连续学习一段时间啦，眺望远处绿树 20 秒，眨眨眼睛再继续冒险！</p>
+      <div class="modal-actions">
+        <button class="btn-primary" id="btn-eyecare-ok">✨ 休息好了，继续冒险</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 成就解锁轻提示 -->
+  <div class="ach-toast hidden" id="ach-toast"></div>
+
+  <script src="questions.js?v=7"></script>
+  <script src="audio.js?v=7"></script>
+  <script src="game.js?v=7"></script>
 </body>
 </html>
