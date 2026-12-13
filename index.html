@@ -1,0 +1,306 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>小勇士学科大冒险 - 无限关卡学习RPG</title>
+  <link rel="stylesheet" href="style.css?v=3" />
+</head>
+<body>
+  <div id="app">
+    <!-- 顶部状态栏 -->
+    <header class="top-bar">
+      <div class="brand">
+        <span class="brand-icon">⚔️</span>
+        <div>
+          <h1 class="brand-title">小勇士学科大冒险</h1>
+          <div class="brand-sub" id="hero-title-badge">见习小勇士 · Lv.1</div>
+        </div>
+      </div>
+
+      <div class="top-controls">
+        <label class="control-pill" title="选择年级">
+          <span>🎓 年级</span>
+          <select id="grade-select"></select>
+        </label>
+
+        <div class="subject-tabs" id="subject-tabs" role="tablist" aria-label="选择科目">
+          <button class="sub-tab active" data-subject="all">🌈 全科</button>
+          <button class="sub-tab" data-subject="chinese">📖 语文</button>
+          <button class="sub-tab" data-subject="math">🔢 数学</button>
+          <button class="sub-tab" data-subject="english">🔤 英语</button>
+        </div>
+
+        <div class="top-actions">
+          <div class="coin-pill" title="金币可用于强化装备或购买药水">
+            💰 <span id="coin-count">0</span>
+          </div>
+          <button class="icon-btn" id="btn-mistakes" title="错题本">
+            📒 错题本 <span class="badge-dot hidden" id="mistake-count">0</span>
+          </button>
+          <button class="icon-btn" id="btn-bgm" title="背景音乐开关">🎵 音乐</button>
+          <button class="icon-btn" id="btn-sound" title="音效开关">🔊 音效</button>
+          <button class="icon-btn" id="btn-reset" title="重置存档">🔄</button>
+        </div>
+      </div>
+    </header>
+
+    <!-- 主内容区：左侧战场+答题，右侧角色与装备 -->
+    <main class="main-grid">
+      <!-- 左侧：关卡战场 + 答题区 -->
+      <section class="left-column">
+        <!-- 关卡进度条与信息 -->
+        <div class="stage-banner">
+          <div class="stage-left">
+            <span class="stage-badge" id="stage-label">第 1 关</span>
+            <span class="stage-zone" id="stage-zone">青青草原</span>
+            <span class="boss-tag hidden" id="boss-tag">👑 BOSS 关</span>
+          </div>
+          <div class="stage-right">
+            <span class="record-pill">🏆 最高: 第 <b id="best-stage">1</b> 关</span>
+            <span class="combo-pill" id="combo-pill">🔥 连击 x0</span>
+          </div>
+        </div>
+
+        <!-- 战斗舞台 -->
+        <div class="battle-arena" id="battle-arena">
+          <div class="arena-bg-decor">
+            <span class="cloud c1">☁️</span>
+            <span class="cloud c2">☁️</span>
+            <span class="sparkle s1">✨</span>
+          </div>
+
+          <!-- 浮动伤害文字层 -->
+          <div class="float-layer" id="float-layer"></div>
+
+          <!-- 我方英雄 -->
+          <div class="fighter hero-side" id="hero-fighter">
+            <div class="fighter-name">
+              <span>小勇士</span>
+              <span class="lv-tag" id="hero-lv-tag">Lv.1</span>
+            </div>
+            <div class="sprite-wrap hero-sprite" id="hero-sprite">
+              <!-- SVG 由 JS 渲染 -->
+            </div>
+            <div class="hp-bar-wrap">
+              <div class="hp-bar hero-hp" id="hero-hp-bar" style="width: 100%"></div>
+              <span class="hp-text" id="hero-hp-text">100 / 100</span>
+            </div>
+            <div class="ult-bar-wrap" title="答对题目积攒能量，满100%可释放必杀技！">
+              <div class="ult-bar" id="ult-bar" style="width: 0%"></div>
+              <span class="ult-text" id="ult-text">⚡ 必杀能量 0%</span>
+            </div>
+          </div>
+
+          <!-- 中央对战指示 & 主动技能 -->
+          <div class="arena-center">
+            <div class="vs-badge">VS</div>
+            <button class="ult-btn hidden" id="btn-ult">⚡ 释放必杀技！</button>
+            <button class="potion-btn" id="btn-potion" title="花费20金币回复50%生命值">
+              🧪 回血药水 (20💰)
+            </button>
+          </div>
+
+          <!-- 敌方怪物 -->
+          <div class="fighter enemy-side" id="enemy-fighter">
+            <div class="fighter-name">
+              <span id="enemy-name">迷糊史莱姆</span>
+              <span class="enemy-type-tag" id="enemy-type-tag">小怪</span>
+            </div>
+            <div class="sprite-wrap enemy-sprite" id="enemy-sprite">
+              <!-- SVG 由 JS 渲染 -->
+            </div>
+            <div class="hp-bar-wrap">
+              <div class="hp-bar enemy-hp" id="enemy-hp-bar" style="width: 100%"></div>
+              <span class="hp-text" id="enemy-hp-text">60 / 60</span>
+            </div>
+            <div class="enemy-stats-mini">
+              <span>⚔️ 攻击 <b id="enemy-atk">8</b></span>
+              <span>🎁 掉落 <b id="enemy-drop-hint">随机装备</b></span>
+            </div>
+          </div>
+        </div>
+
+        <!-- 答题卡片 -->
+        <div class="quiz-card" id="quiz-card">
+          <div class="quiz-header">
+            <div class="quiz-tags">
+              <span class="q-subject-tag" id="q-subject-tag">🔢 数学</span>
+              <span class="q-category-tag" id="q-category-tag">表内乘法</span>
+              <span class="q-grade-tag" id="q-grade-tag">二年级上</span>
+            </div>
+            <div class="quiz-tools">
+              <button class="speak-btn hidden" id="btn-speak" title="朗读英语">🔊 听发音</button>
+              <button class="hint-btn" id="btn-hint" title="花费10金币排除一个错误选项">💡 提示 (10💰)</button>
+            </div>
+          </div>
+
+          <div class="question-text" id="question-text">题目加载中...</div>
+
+          <div class="options-grid" id="options-grid">
+            <!-- 4个选项按钮由 JS 生成 -->
+          </div>
+
+          <div class="feedback-banner hidden" id="feedback-banner">
+            <div class="feedback-content">
+              <strong id="feedback-title">回答正确！</strong>
+              <span id="feedback-explain"></span>
+            </div>
+            <button class="next-q-btn hidden" id="btn-next-q">继续下一题 ➔</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- 右侧：角色属性 + 装备槽 + 背包 -->
+      <aside class="right-column">
+        <!-- 角色属性面板 -->
+        <div class="panel stats-panel">
+          <div class="panel-header">
+            <h2>🛡️ 勇士属性</h2>
+            <span class="exp-text" id="exp-text">经验 0 / 50</span>
+          </div>
+          <div class="exp-bar-wrap">
+            <div class="exp-bar" id="exp-bar" style="width: 0%"></div>
+          </div>
+          <div class="stats-grid">
+            <div class="stat-item">
+              <span class="stat-icon">⚔️</span>
+              <div>
+                <div class="stat-label">攻击力</div>
+                <div class="stat-val" id="stat-atk">20</div>
+              </div>
+            </div>
+            <div class="stat-item">
+              <span class="stat-icon">❤️</span>
+              <div>
+                <div class="stat-label">生命上限</div>
+                <div class="stat-val" id="stat-hp">100</div>
+              </div>
+            </div>
+            <div class="stat-item">
+              <span class="stat-icon">🛡️</span>
+              <div>
+                <div class="stat-label">防御力</div>
+                <div class="stat-val" id="stat-def">5</div>
+              </div>
+            </div>
+            <div class="stat-item">
+              <span class="stat-icon">💥</span>
+              <div>
+                <div class="stat-label">暴击率</div>
+                <div class="stat-val" id="stat-crit">10%</div>
+              </div>
+            </div>
+            <div class="stat-item">
+              <span class="stat-icon">💚</span>
+              <div>
+                <div class="stat-label">答对回血</div>
+                <div class="stat-val" id="stat-heal">4</div>
+              </div>
+            </div>
+            <div class="stat-item">
+              <span class="stat-icon">💨</span>
+              <div>
+                <div class="stat-label">闪避率</div>
+                <div class="stat-val" id="stat-dodge">5%</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 已穿戴装备 -->
+        <div class="panel equip-panel">
+          <div class="panel-header">
+            <h2>🎒 已穿戴装备</h2>
+            <span class="sub-hint">点装备可强化</span>
+          </div>
+          <div class="equip-slots" id="equip-slots">
+            <!-- 4个槽位由 JS 渲染 -->
+          </div>
+          <div class="subject-drop-guide">
+            <div>🔢 <b>数学</b>主掉武器(攻击)</div>
+            <div>🔤 <b>英语</b>主掉护甲(血防)</div>
+            <div>📖 <b>语文</b>主掉法宝(暴击回血)</div>
+            <div>🌈 <b>全科</b>掉率UP + 战靴(闪避)</div>
+          </div>
+        </div>
+
+        <!-- 战斗日志 -->
+        <div class="panel log-panel">
+          <div class="panel-header">
+            <h2>📜 冒险日志</h2>
+          </div>
+          <ul class="battle-log" id="battle-log"></ul>
+        </div>
+      </aside>
+    </main>
+  </div>
+
+  <!-- 宝箱 / 新装备获得弹窗 -->
+  <div class="modal-overlay hidden" id="loot-modal">
+    <div class="modal-card loot-card">
+      <div class="loot-confetti">🎉✨🎁✨🎉</div>
+      <h2 id="loot-modal-title">击败怪物！获得新装备！</h2>
+      <p class="loot-subtitle" id="loot-subtitle">第 1 关通关奖励</p>
+
+      <div class="loot-compare">
+        <div class="loot-box new-item" id="loot-new-box"></div>
+        <div class="loot-arrow">VS</div>
+        <div class="loot-box cur-item" id="loot-cur-box"></div>
+      </div>
+
+      <div class="loot-diff" id="loot-diff"></div>
+
+      <div class="modal-actions">
+        <button class="btn-primary" id="btn-equip-new">⚔️ 立即装备</button>
+        <button class="btn-secondary" id="btn-salvage-new">💰 分解换金币 (<span id="salvage-val">15</span>)</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 装备强化弹窗 -->
+  <div class="modal-overlay hidden" id="upgrade-modal">
+    <div class="modal-card upgrade-card">
+      <h2>🔨 装备强化工坊</h2>
+      <div id="upgrade-item-preview"></div>
+      <p class="upgrade-desc" id="upgrade-desc"></p>
+      <div class="modal-actions">
+        <button class="btn-primary" id="btn-confirm-upgrade">🔨 强化 (<span id="upgrade-cost">30</span> 💰)</button>
+        <button class="btn-secondary" id="btn-close-upgrade">关闭</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 错题本弹窗 -->
+  <div class="modal-overlay hidden" id="mistakes-modal">
+    <div class="modal-card mistakes-card">
+      <div class="modal-header-row">
+        <h2>📒 小勇士错题本</h2>
+        <button class="btn-small" id="btn-clear-mistakes">清空错题</button>
+      </div>
+      <p class="modal-tip">温故而知新！看看之前答错的题目，下次一定全对！</p>
+      <div class="mistakes-list" id="mistakes-list"></div>
+      <div class="modal-actions">
+        <button class="btn-primary" id="btn-close-mistakes">我知道了</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 战败休整弹窗 -->
+  <div class="modal-overlay hidden" id="defeat-modal">
+    <div class="modal-card defeat-card">
+      <div class="defeat-icon">⛺</div>
+      <h2>小勇士需要休息一下！</h2>
+      <p>别灰心，装备和等级都完好无损！在营地吃顿大餐恢复满血后继续挑战吧！</p>
+      <div class="modal-actions">
+        <button class="btn-primary" id="btn-retry-stage">💪 满血重试本关</button>
+        <button class="btn-secondary" id="btn-prev-stage">⬅️ 退回上一关练级</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="questions.js?v=4"></script>
+  <script src="audio.js?v=4"></script>
+  <script src="game.js?v=4"></script>
+</body>
+</html>

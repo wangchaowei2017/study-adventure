@@ -1,0 +1,8 @@
+{
+  "appId": "com.studyadventure.app",
+  "appName": "小勇士学科大冒险",
+  "webDir": "www",
+  "android": {
+    "backgroundColor": "#e0f2fe"
+  }
+}
